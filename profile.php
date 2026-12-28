@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 
 $user = require_auth();
+require_permission($user, 'page_profile');
 $pageTitle = 'Profil ayarları';
 $activePage = '';
 $errors = [];

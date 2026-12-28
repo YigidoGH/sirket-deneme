@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 
 $user = require_auth();
+require_permission($user, 'page_dashboard');
 $activePage = 'dashboard';
 $pageTitle = 'Genel bakış';
 $projects = visible_projects($user);
@@ -15,7 +16,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 <section class="page-heading">
     <div><span class="eyebrow">ÇALIŞMA ALANINIZ</span><h1>Merhaba, <?= e($user['display_name']) ?></h1><p>Projelerin ve teslimlerin güncel durumuna buradan göz at.</p></div>
-    <?php if (in_array($user['role'], ['admin', 'manager'], true)): ?><a class="button button-primary" href="projects.php#new-project">+ Yeni proje</a><?php endif; ?>
+    <?php if (has_permission($user, 'project_create')): ?><a class="button button-primary" href="projects.php#new-project">+ Yeni proje</a><?php endif; ?>
 </section>
 <section class="stats-grid" aria-label="Özet bilgiler">
     <article class="stat-card"><div class="stat-top"><span>Görüntülenen projeler</span><span class="stat-icon stat-violet">▧</span></div><strong><?= count($projects) ?></strong><small>Yetkin olan projeler</small></article>

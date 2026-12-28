@@ -4,18 +4,23 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 
 $user = require_auth();
+require_permission($user, 'page_projects');
 $activePage = 'projects';
 $pageTitle = 'Projeler';
 $errors = [];
 $companies = companies_for_user($user);
+$templates = has_permission($user, 'template_use')
+    ? db()->query('SELECT id, name FROM project_templates ORDER BY name')->fetchAll()
+    : [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    require_role($user, ['admin', 'manager']);
+    require_permission($user, 'project_create');
     $companyId = filter_var($_POST['company_id'] ?? null, FILTER_VALIDATE_INT);
     $name = trim((string)($_POST['name'] ?? ''));
     $description = trim((string)($_POST['description'] ?? ''));
     $internalNote = trim((string)($_POST['internal_note'] ?? ''));
+    $templateId = filter_var($_POST['template_id'] ?? null, FILTER_VALIDATE_INT);
     if (!$companyId || !in_array($companyId, array_map(static fn(array $company): int => (int)$company['id'], $companies), true)) {
         $errors[] = 'Bir şirket seçin.';
     }
@@ -28,6 +33,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (mb_strlen($internalNote) > 2000) {
         $errors[] = 'Ekip içi not en fazla 2000 karakter olabilir.';
     }
+    if ($templateId && !has_permission($user, 'template_use')) {
+        $errors[] = 'Proje şablonu kullanma yetkiniz yok.';
+    } elseif ($templateId) {
+        $templateCheck = db()->prepare('SELECT id FROM project_templates WHERE id = ?');
+        $templateCheck->execute([$templateId]);
+        if (!$templateCheck->fetchColumn()) {
+            $errors[] = 'Seçilen proje şablonu bulunamadı.';
+        }
+    }
     if (!$errors) {
         $pdo = db();
         $pdo->beginTransaction();
@@ -39,6 +53,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $projectId = (int)$pdo->lastInsertId();
             $member = $pdo->prepare('INSERT INTO project_members (project_id, user_id) VALUES (?, ?)');
             $member->execute([$projectId, $user['id']]);
+            if ($templateId) {
+                $templateTasks = $pdo->prepare(
+                    'SELECT title, description, priority, due_offset_days, client_visible
+                     FROM project_template_tasks WHERE template_id = ? ORDER BY sort_order, id'
+                );
+                $templateTasks->execute([$templateId]);
+                $taskInsert = $pdo->prepare(
+                    'INSERT INTO tasks (project_id, created_by, title, description, priority, due_date, client_visible)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)'
+                );
+                foreach ($templateTasks->fetchAll() as $templateTask) {
+                    $dueDate = $templateTask['due_offset_days'] === null
+                        ? null
+                        : (new DateTimeImmutable('today'))->modify('+' . (int)$templateTask['due_offset_days'] . ' days')->format('Y-m-d');
+                    $taskInsert->execute([
+                        $projectId,
+                        $user['id'],
+                        $templateTask['title'],
+                        $templateTask['description'],
+                        $templateTask['priority'],
+                        $dueDate,
+                        $templateTask['client_visible'],
+                    ]);
+                }
+            }
             $pdo->commit();
             set_flash('Proje oluşturuldu.');
             redirect('project.php?id=' . $projectId);
@@ -58,9 +97,9 @@ require __DIR__ . '/includes/header.php';
 ?>
 <section class="page-heading">
     <div><span class="eyebrow">ÇALIŞMA ALANINIZ</span><h1>Projeler</h1><p>Projeleri, müşteri şirketlerini ve teslim ilerlemesini takip et.</p></div>
-    <?php if (in_array($user['role'], ['admin', 'manager'], true)): ?><a class="button button-primary" href="#new-project">+ Proje oluştur</a><?php endif; ?>
+    <?php if (has_permission($user, 'project_create')): ?><a class="button button-primary" href="#new-project">+ Proje oluştur</a><?php endif; ?>
 </section>
-<?php if (in_array($user['role'], ['admin', 'manager'], true)): ?>
+<?php if (has_permission($user, 'project_create')): ?>
 <section class="section-block create-panel" id="new-project">
     <div class="section-heading"><div><span class="eyebrow">YENİ ÇALIŞMA</span><h2>Proje oluştur</h2></div></div>
     <?php foreach ($errors as $error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endforeach; ?>
@@ -68,9 +107,10 @@ require __DIR__ . '/includes/header.php';
         <?= csrf_field() ?>
         <label>Şirket<select name="company_id" required><option value="">Şirket seçin</option><?php foreach ($companies as $company): ?><option value="<?= (int)$company['id'] ?>"><?= e($company['name']) ?></option><?php endforeach; ?></select></label>
         <label>Proje adı<input name="name" maxlength="160" placeholder="Proje 4" required></label>
+        <?php if ($templates): ?><label>Şablon<select name="template_id"><option value="">Boş proje</option><?php foreach ($templates as $template): ?><option value="<?= (int)$template['id'] ?>"><?= e($template['name']) ?></option><?php endforeach; ?></select></label><?php endif; ?>
         <label class="form-full">Açıklama<textarea name="description" rows="3" maxlength="4000" placeholder="Proje kapsamını kısaca yazın." required></textarea></label>
         <label class="form-full">Ekip içi proje notu<textarea name="internal_note" rows="2" maxlength="2000" placeholder="Yalnızca iç ekip görür."></textarea></label>
-        <div class="form-full"><button class="button button-primary" type="submit">Projeyi oluştur</button></div>
+        <div class="form-full role-actions"><button class="button button-primary" type="submit">Projeyi oluştur</button><?php if (has_permission($user, 'template_manage')): ?><a class="button" href="templates.php">Şablonları yönet</a><?php endif; ?></div>
     </form>
 </section>
 <?php endif; ?>

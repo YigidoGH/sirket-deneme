@@ -4,6 +4,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 
 $user = require_auth();
+if (!has_permission($user, 'page_projects') && !has_permission($user, 'page_tasks')) {
+    http_response_code(403);
+    exit('Çalışma alanını değiştirme yetkiniz yok.');
+}
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     exit('Bu yöntem desteklenmiyor.');
@@ -31,5 +35,5 @@ if ($companyValue === 'all') {
 }
 
 $returnTo = (string)($_POST['return_to'] ?? 'dashboard.php');
-$allowedPages = ['dashboard.php', 'projects.php', 'tasks.php', 'team.php', 'notifications.php'];
-redirect(in_array($returnTo, $allowedPages, true) ? $returnTo : 'dashboard.php');
+$allowedPages = ['dashboard.php', 'projects.php', 'tasks.php', 'board.php', 'team.php', 'notifications.php', 'reports.php', 'roles.php', 'templates.php'];
+redirect(in_array($returnTo, $allowedPages, true) ? $returnTo : landing_page($user));

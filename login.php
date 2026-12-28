@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 
 if (current_user()) {
-    redirect('dashboard.php');
+    redirect(landing_page(current_user()));
 }
 
 $error = '';
@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = strtolower(trim((string)($_POST['email'] ?? '')));
     $password = (string)($_POST['password'] ?? '');
     $statement = db()->prepare(
-        'SELECT id, password_hash, is_active FROM users WHERE email = ? LIMIT 1'
+        'SELECT id, role, password_hash, is_active FROM users WHERE email = ? LIMIT 1'
     );
     $statement->execute([$email]);
     $account = $statement->fetch();
@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         session_regenerate_id(true);
         $_SESSION['user_id'] = (int)$account['id'];
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        redirect('dashboard.php');
+        redirect(landing_page($account));
     }
 
     $error = 'E-posta veya şifre hatalı.';

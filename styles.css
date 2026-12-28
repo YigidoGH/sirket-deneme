@@ -246,6 +246,44 @@ button, summary { cursor: pointer; }
 .setup-message p { color: #62677b; font-size: 16px; line-height: 1.8; }
 .setup-message code { padding: 2px 6px; border-radius: 4px; background: #f0eeff; color: #594bc0; }
 .setup-message .button { margin-top: 10px; }
+.permission-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 12px; }
+.permission-group { display: grid; gap: 10px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 9px; }
+.permission-group legend { padding: 0 6px; color: #555a70; font-size: 13px; font-weight: 750; }
+.permission-group .checkbox-label { align-items: flex-start; color: #62677b; font-size: 13px !important; }
+.role-editor { margin-bottom: 12px; }
+.role-editor > summary { display: flex; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.role-editor > summary::-webkit-details-marker { display: none; }
+.role-editor > summary strong { color: #42475b; }
+.role-editor > summary span { color: #818598; font-size: 13px; }
+.role-editor[open] > summary { margin-bottom: 20px; }
+.role-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.role-change-form { min-width: 470px; }
+.role-change-form select:first-of-type { min-width: 150px; }
+.role-change-form select:nth-of-type(2) { min-width: 130px; }
+.kanban-board { display: grid; grid-template-columns: repeat(4, minmax(230px, 1fr)); align-items: start; gap: 14px; overflow-x: auto; padding-bottom: 12px; }
+.kanban-column { min-height: 330px; padding: 13px; border: 1px solid var(--line); border-radius: 11px; background: #eef0f6; }
+.kanban-column-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.kanban-column-heading h2 { margin: 0; color: #565b70; font-size: 14px; }
+.kanban-column-heading span { display: grid; min-width: 24px; height: 24px; place-items: center; border-radius: 7px; background: white; color: #777c90; font-size: 12px; }
+.kanban-cards { display: grid; min-height: 280px; align-content: start; gap: 10px; }
+.kanban-card { padding: 14px; border: 1px solid #e6e8f0; border-radius: 9px; background: white; box-shadow: 0 2px 6px #20243a08; }
+.kanban-card[draggable="true"] { cursor: grab; }
+.kanban-card.dragging { opacity: .5; }
+.kanban-column.drag-over { outline: 2px dashed var(--purple); outline-offset: -4px; background: #f0eeff; }
+.kanban-card h3 { margin: 0; font-size: 14px; }
+.kanban-card h3 a:hover { color: var(--purple); }
+.kanban-card > p { margin: 5px 0 9px; color: #85899c; font-size: 12px; }
+.kanban-move-form { display: flex; gap: 7px; margin-top: 11px; }
+.kanban-move-form select { min-width: 0; flex: 1; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; font-size: 12px; }
+.attachment-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.attachment-list a { padding: 6px 9px; border-radius: 6px; background: #f0eeff; color: #6154c6; font-size: 12px; font-weight: 650; }
+.attachment-form { align-items: center; flex-wrap: wrap; }
+.attachment-form input[type="file"] { flex: 1; min-width: 180px; }
+.attachment-form small { flex-basis: 100%; color: #85899c; font-size: 11px; }
+.comment-form select { min-height: 41px; border: 1px solid var(--line); border-radius: 7px; background: white; color: #555a70; font-size: 12px; }
+.comment-item { border-left-color: #88a6df; background: #f5f8ff; }
+.notification-unread { border-color: #c9c3f6; background: #fcfbff; }
+.notification-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; }
 
 @media (min-width: 1900px) {
     .project-grid, .project-grid-large { grid-template-columns: repeat(4, minmax(0, 1fr)); }

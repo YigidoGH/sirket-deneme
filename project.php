@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 
 $user = require_auth();
+require_permission($user, 'page_projects');
 $projectId = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
 if (!$projectId || !can_access_project($user, $projectId)) {
     http_response_code(404);
@@ -24,7 +25,7 @@ if (!$project) {
 $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
-    require_role($user, ['admin', 'manager']);
+    require_permission($user, 'project_edit');
     $name = trim((string)($_POST['name'] ?? ''));
     $description = trim((string)($_POST['description'] ?? ''));
     $internalNote = trim((string)($_POST['internal_note'] ?? ''));
@@ -66,10 +67,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $taskSql = 'SELECT t.*, u.display_name AS assignee_name FROM tasks t LEFT JOIN users u ON u.id = t.assignee_id
             WHERE t.project_id = ?';
 $taskParams = [$projectId];
-if ($user['role'] === 'developer') {
+if (role_scope($user) === 'developer') {
     $taskSql .= ' AND t.assignee_id = ?';
     $taskParams[] = $user['id'];
-} elseif ($user['role'] === 'client') {
+} elseif (role_scope($user) === 'client') {
     $taskSql .= ' AND t.client_visible = 1';
 }
 $taskSql .= ' ORDER BY t.due_date, t.id';
@@ -84,9 +85,9 @@ require __DIR__ . '/includes/header.php';
 <div class="breadcrumbs page-breadcrumb"><a href="projects.php">← Projelere dön</a><span>/</span><strong><?= e($project['company_name']) ?></strong></div>
 <section class="page-heading">
     <div><span class="eyebrow"><?= e($project['company_name']) ?></span><h1><?= e($project['name']) ?></h1><p><?= e($project['description']) ?></p></div>
-    <?php if (in_array($user['role'], ['admin', 'manager'], true)): ?><a class="button button-primary" href="tasks.php?project_id=<?= (int)$projectId ?>#new-task">+ İş kalemi ekle</a><?php endif; ?>
+    <?php if (has_permission($user, 'task_create')): ?><a class="button button-primary" href="tasks.php?project_id=<?= (int)$projectId ?>#new-task">+ İş kalemi ekle</a><?php endif; ?>
 </section>
-<?php if (in_array($user['role'], ['admin', 'manager'], true)): ?>
+<?php if (has_permission($user, 'project_edit')): ?>
 <section class="section-block create-panel">
     <div class="section-heading"><div><span class="eyebrow">PROJE AYARLARI</span><h2>Görünürlük ve durum</h2></div></div>
     <?php foreach ($errors as $error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endforeach; ?>
@@ -100,7 +101,7 @@ require __DIR__ . '/includes/header.php';
         <div class="form-full"><button class="button button-primary" type="submit">Ayarları kaydet</button></div>
     </form>
 </section>
-<?php elseif (in_array($user['role'], ['manager', 'developer'], true) && !empty($project['internal_note'])): ?>
+<?php elseif (role_scope($user) !== 'client' && !empty($project['internal_note'])): ?>
 <section class="section-block">
     <div class="project-note-panel"><strong>Ekip içi proje notu</strong><p><?= e($project['internal_note']) ?></p></div>
 </section>
